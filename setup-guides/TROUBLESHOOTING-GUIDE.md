@@ -201,7 +201,7 @@ The browser did not receive a readable Nameless Analytics response. Check the Ne
 - if the request appears, inspect its HTTP response, CORS headers and GTM Server Preview;
 - if the response is not Nameless Analytics JSON, verify that the correct endpoint handled the request.
 
-Large `dataLayer` states or ecommerce item arrays can exceed the browser's `keepalive` request limit. Reduce the payload and send only the parameters you need.
+An event larger than 64 KiB is not dropped: it is sent without `keepalive`, so it still reaches the server while the page stays open, but it can be lost if the page is closed or navigated away first (for example a `page_closed` or a purchase followed by a redirect). Smaller events use `keepalive`, whose 64 KiB budget is shared with the other requests and beacons still in flight on the page: when many are pending at once the browser can refuse the request, and this line appears. Large `dataLayer` states or ecommerce item arrays are the usual cause, so reduce the payload and send only the parameters you need.
 
 A preceding generic message such as `[event_name] > 🔴 [error]` contains the browser error that triggered this final line.
 

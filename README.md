@@ -88,7 +88,7 @@ Follow the [Setup Guides](setup-guides/SETUP-GUIDES.md) for the complete procedu
 ## Client-side collection
 The Client-side Tracker Tag builds the browser event, applies consent and page context, and sends requests sequentially to the configured server endpoint.
 
-Requests are sent with `keepalive`, so they survive the page being closed. Browsers refuse a `keepalive` request above 64 KB (shared with the other beacons on the page): such an event is not sent. A standard event weighs about 2.5 KB; what makes it grow is ecommerce items and the dataLayer state, which in a single-page application holds every push since the page was loaded.
+Requests up to 64 KiB are sent with `keepalive`, so they survive the page being closed. Browsers refuse a `keepalive` request above 64 KiB, so a larger event is sent as a normal request instead: it still reaches the server, but it can be lost if the page is closed or navigated away while the request is in flight. The 64 KiB budget is shared with the other `keepalive` requests and beacons still in flight on the page, so a smaller event can still be refused when many are pending at once. A standard event weighs about 2.5 KB; what makes it grow is ecommerce items and the dataLayer state, which in a single-page application holds every push since the page was loaded.
 
 
 ### Request payload data
