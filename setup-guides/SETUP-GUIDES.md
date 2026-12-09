@@ -283,7 +283,7 @@ Configure the CMP or consent implementation to set a Consent Mode default before
 Enable **Respect Google Consent Mode** under **Advanced settings**:
 
 - `granted`: events are sent normally;
-- `denied`: events are held until a later consent update;
+- `denied`: events are held until a later consent update; the tag reports a success to GTM as soon as the event is put on hold;
 - `analytics_storage` missing or unset: the request is aborted and no event is sent;
 - Consent Mode missing: the tag aborts without sending data.
 

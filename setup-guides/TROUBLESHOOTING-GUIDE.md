@@ -161,7 +161,7 @@ Configuration, library, consent and event-sequence failures usually end with:
 
 Always read the preceding line: `Request aborted` is only the final outcome, not the cause.
 
-The tag reports the outcome to GTM, so that tag sequencing works. A tag execution error reports a failure: a library that cannot be loaded or is not allowed, library content without the expected functions, a denied permission on `send_queued_requests` or an unexpected consent type. Everything else reports a success, including a missing or invalid configuration, missing Consent Mode, an orphan event, and a request that the server refuses or that cannot reach it. With `analytics_storage` denied, the tag reports its outcome only when consent is granted and the held request is sent.
+The tag reports the outcome to GTM, so that tag sequencing works. A tag execution error reports a failure: a library that cannot be loaded or is not allowed, library content without the expected functions, a denied permission on `send_queued_requests` or an unexpected consent type. Everything else reports a success, including a missing or invalid configuration, missing Consent Mode, an orphan event, and a request that the server refuses or that cannot reach it. With `analytics_storage` denied, the tag reports a success as soon as the request is put on hold, so tags sequenced after it are not blocked waiting for consent; the outcome of the held request, once consent is granted, appears only in the browser logs.
 
 ### Configuration and libraries
 
@@ -184,6 +184,7 @@ See [first-party library hosting](SETUP-GUIDES.md#how-to-set-up-first-party-libr
 | Browser log | Meaning and action |
 |:---|:---|
 | `[event_name] > 🔴 analytics_storage denied` | Tracking is correctly paused because analytics consent is denied. If consent is later granted but events remain blocked, verify that the CMP sends a Consent Mode `update`. |
+| `[event_name] > 🟡 Request on hold until analytics_storage is granted` | The event is held and will be sent when consent is granted. The tag has already reported a success to GTM. |
 | `[event_name] > 🔴 analytics_storage not configured` | Consent Mode was detected, but `analytics_storage` had no explicit value. The request is aborted. Configure an `analytics_storage` default before other tags run. |
 | `[event_name] > 🔴 Google Consent Mode not found` | **Respect Google Consent Mode** is enabled, but no Consent Mode default was available. Initialize consent before the GTM container loads. |
 | `[event_name] > 🔴 Unexpected consent type: [value]` | The consent state returned by the library is not one of the expected values. Check that the main library matches the installed template version. |
