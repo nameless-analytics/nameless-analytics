@@ -21,7 +21,7 @@ na_s = 'THar5XDi2SYUiR2_QqQrCtRqZvObDt7-Tk94Ptz7ByIA65h' # Modify this according
 page_date = '2026-04-08' # Modify this according to the date (YYYY-MM-DD) of the page view you want to attach the event to
 
 # Request settings
-full_endpoint = 'https://gtm.domain.com/tm/nameless' # Modify this according to your GTM Server-side endpoint 
+full_endpoint = 'https://gtm.domain.com/na/collect' # Modify this according to your GTM Server-side endpoint 
 origin = 'https://domain.com' # Modify this according to website origin
 api_key = '1234' # Modify this according to the API key set in the Nameless Analytics Server-side Client Tag
 gtm_preview_header = '' # Modify this according to the GTM Server-side preview header

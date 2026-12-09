@@ -60,11 +60,11 @@ The response `processing` object shows the outcome of each stage. Earlier stages
 | Custom endpoint | `success` | `success` | `failed` |
 | Unexpected exception | Check `processing` | Check `processing` | Check `processing` |
 
-Do not retry an event only because custom endpoint forwarding failed: Firestore and BigQuery have already completed.
+Do not resend an event only because custom endpoint forwarding failed: Firestore and BigQuery have already completed.
 
 ### 400 Bad Request
 
-The request could not become a valid event. Firestore, BigQuery and custom forwarding are not executed.
+The request could not become a valid event. BigQuery and custom forwarding are not executed. Firestore is not executed either, except for the two orphan events checked against Firestore (`user doesn't exist in Firestore` and `session doesn't exist in Firestore`): for them the Firestore lookup runs, nothing is written and the response reports `firestore: failed`.
 
 | Server log | Meaning and action |
 |:---|:---|
@@ -161,6 +161,8 @@ Configuration, library, consent and event-sequence failures usually end with:
 
 Always read the preceding line: `Request aborted` is only the final outcome, not the cause.
 
+The tag reports the outcome to GTM, so that tag sequencing works. A tag execution error reports a failure: a library that cannot be loaded or is not allowed, library content without the expected functions, a denied permission on `send_queued_requests` or an unexpected consent type. Everything else reports a success, including a missing or invalid configuration, missing Consent Mode, an orphan event, and a request that the server refuses or that cannot reach it. With `analytics_storage` denied, the tag reports its outcome only when consent is granted and the held request is sent.
+
 ### Configuration and libraries
 
 | Browser log | Meaning and action |
@@ -172,6 +174,8 @@ Always read the preceding line: `Request aborted` is only the final outcome, not
 | `[event_name] > 🔴 UA parser library not loaded from: [URL]` | The UA parser could not be downloaded. Check the URL, Content Security Policy and ad blockers. |
 | `[event_name] > 🔴 Permission denied: unable to load Main library from [URL]` | The template lacks permission to load the main library URL. Add it to the template's **Inject Scripts** permission. |
 | `[event_name] > 🔴 Permission denied: unable to load UA parser library from [URL]` | The template lacks permission to load the UA parser URL. Add it to the template's **Inject Scripts** permission. |
+| `[event_name] > 🔴 Invalid library content. Missing functions: [names]` | The library files were loaded but do not expose the expected functions. This usually means a wrong or outdated file on the first-party hosting path. Re-download both files and keep their original names. |
+| `[event_name] > 🔴 Permission denied: unable to call send_queued_requests` | The template lacks the **Accesses global variables** execute permission for `send_queued_requests`. Restore the template's default permissions. |
 
 See [first-party library hosting](SETUP-GUIDES.md#how-to-set-up-first-party-library-hosting) for the recommended setup.
 
@@ -182,6 +186,7 @@ See [first-party library hosting](SETUP-GUIDES.md#how-to-set-up-first-party-libr
 | `[event_name] > 🔴 analytics_storage denied` | Tracking is correctly paused because analytics consent is denied. If consent is later granted but events remain blocked, verify that the CMP sends a Consent Mode `update`. |
 | `[event_name] > 🔴 analytics_storage not configured` | Consent Mode was detected, but `analytics_storage` had no explicit value. The request is aborted. Configure an `analytics_storage` default before other tags run. |
 | `[event_name] > 🔴 Google Consent Mode not found` | **Respect Google Consent Mode** is enabled, but no Consent Mode default was available. Initialize consent before the GTM container loads. |
+| `[event_name] > 🔴 Unexpected consent type: [value]` | The consent state returned by the library is not one of the expected values. Check that the main library matches the installed template version. |
 
 ### Event sequence
 
@@ -201,7 +206,7 @@ The browser did not receive a readable Nameless Analytics response. Check the Ne
 - if the request appears, inspect its HTTP response, CORS headers and GTM Server Preview;
 - if the response is not Nameless Analytics JSON, verify that the correct endpoint handled the request.
 
-Large `dataLayer` states or ecommerce item arrays can exceed the browser's `keepalive` request limit. Reduce the payload and send only the parameters you need.
+Browsers allow 64 KiB of `keepalive` requests in flight on a page. A request that fits but finds that quota taken by other beacons is refused, and this message follows. A request larger than 64 KiB, usually because of a large `dataLayer` state or ecommerce item array, is sent without `keepalive`: it reaches the server, but is lost if the page closes first. Reduce the payload and send only the parameters you need.
 
 A preceding generic message such as `[event_name] > 🔴 [error]` contains the browser error that triggered this final line.
 
@@ -255,7 +260,7 @@ If `country` or `city` is `null`, verify that the server environment forwards on
 
 ### Unexpected channel grouping
 
-Channel grouping is derived from `medium`, then `source`, then the click ID's type (`campaign_click_id_type`); `channel_paid` from the medium, or without one from an ad's click ID. Verify the incoming values against the [channel grouping rules](../README.md#channel-grouping-logic). An unknown website becomes `referral`; a medium or a source no rule knows, `other`. An ad without UTM parameters is classed by its referrer unless its click ID is `gclid`, `msclkid`, `wbraid`, `gbraid` or `dclid`: tag Meta, TikTok, LinkedIn, X, Pinterest and Snapchat ads with UTM parameters.
+Channel grouping is derived from `medium`, then `source`, then `campaign_click_id_type`, the URL parameter that carried the click ID. `channel_paid` comes from the medium or, when there is no medium, from an ad click ID. Verify the incoming values against the [channel grouping rules](../README.md#channel-grouping-logic). An unknown website becomes `referral`; a medium or a source no rule knows, `other`. An ad without UTM parameters is classed by its referrer unless its click ID is `gclid`, `msclkid`, `wbraid`, `gbraid` or `dclid`: tag Meta, TikTok, LinkedIn, X, Pinterest and Snapchat ads with UTM parameters.
 
 #
 

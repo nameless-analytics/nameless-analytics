@@ -32,7 +32,7 @@ def delete_user_data():
 
     if not client_id:
         print("🔴 Error: client_id is required")
-        print("Function execution end: 🖕")
+        print("Function execution end: 👎")
         return
 
     print(f"👉 Delete data for client_id: {client_id}")
@@ -46,7 +46,7 @@ def delete_user_data():
         client = bigquery.Client.from_service_account_json(credentials_path)
     except Exception as e:
         print(f"  🔴 BigQuery Error: {e}")
-        print("Function execution end: 🖕")
+        print("Function execution end: 👎")
         return
 
     for table_id in tables:
@@ -77,7 +77,7 @@ def delete_user_data():
             else:
                 print(f"  🔴 BigQuery Error on '{table_id}': {e}")
                 print("  👉 The Firestore document was not deleted. Run the script again.")
-            print("Function execution end: 🖕")
+            print("Function execution end: 👎")
             return
 
         if results.num_dml_affected_rows and results.num_dml_affected_rows > 0:
@@ -102,7 +102,7 @@ def delete_user_data():
     except Exception as e:
         print(f"  🔴 Firestore Error: {e}")
         print("  👉 BigQuery data was deleted. Run the script again to delete the Firestore document.")
-        print("Function execution end: 🖕")
+        print("Function execution end: 👎")
         return
 
     print("Function execution end: 👍")

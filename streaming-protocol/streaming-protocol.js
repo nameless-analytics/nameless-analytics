@@ -19,7 +19,7 @@ const na_s = 'THar5XDi2SYUiR2_QqQrCtRqZvObDt7-Tk94Ptz7ByIA65h'; // Modify this a
 const page_date = '2026-04-08'; // Modify this according to the date (YYYY-MM-DD) of the page view you want to attach the event to
 
 // Request settings
-const full_endpoint = 'https://gtm.domain.com/tm/nameless'; // Modify this according to your GTM Server-side endpoint 
+const full_endpoint = 'https://gtm.domain.com/na/collect'; // Modify this according to your GTM Server-side endpoint 
 const origin = 'https://domain.com'; // Modify this according to website origin
 const api_key = '1234'; // Modify this according to the API key set in the Nameless Analytics Server-side Client Tag
 const gtm_preview_header = ''; // Modify this according to the GTM Server-side preview header

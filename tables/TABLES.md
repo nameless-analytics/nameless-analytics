@@ -46,7 +46,7 @@ Before running a script, update the variables declared at the top:
 - keep or change the default `dataset_name` (`nameless_analytics`) consistently across all files;
 - set `dataset_location` in [`tables.sql`](tables/tables.sql).
 
-The raw tables, custom functions, table functions and optional campaign source tables must use the same project and dataset.
+The raw tables, custom functions and table functions must use the same project and dataset.
 
 ### Create raw tables
 
@@ -75,7 +75,7 @@ Create the functions in dependency order:
 | Table | Partition | Clustering |
 |:---|:---|:---|
 | `events_raw` | `event_date` | `user_date`, `session_date`, `page_date`, `event_name` |
-| `calendar_dates` | `date` | `month_name`, `day_name` |
+| `calendar_dates` | `date`, by year | `month_name`, `day_name` |
 
 When querying `events_raw` directly, filter on `event_date` whenever possible to limit the partitions scanned. The reporting functions already apply a suitable partition boundary.
 
@@ -247,7 +247,7 @@ Before running it:
 2. install the `google-cloud-firestore` and `google-cloud-bigquery` Python packages;
 3. verify that the credentials can execute BigQuery DML (BigQuery Job User and Data Editor) and read and delete Firestore documents (Cloud Datastore User).
 
-The script deletes every row of the `client_id` from `events_raw`, and from `events` when the dataset has one, then deletes the Firestore document. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock; BigQuery scans only the `client_id` column to find them and rewrites only the partitions that held them.
+The script deletes every row of the `client_id` from `events_raw`, and from an `events` table when the dataset has one (a copy of the events you materialized yourself; the `events` table function holds no data), then deletes the Firestore document. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock; BigQuery scans only the `client_id` column to find them and rewrites only the partitions that held them.
 
 BigQuery first, Firestore last: if a step fails, the run can be repeated. Rows streamed in the last minutes are still in BigQuery's streaming buffer, where DML cannot change them; the script then stops before deleting anything else and asks to run it again in about 90 minutes.
 
@@ -266,7 +266,7 @@ delete from `project.nameless_analytics.events_raw`
 where client_id = 'USER_CLIENT_ID';
 ```
 
-Do the same in the `events` table, when the dataset has one. Rows still in the streaming buffer cannot be deleted: run it again later, then confirm that no rows remain.
+Do the same in any table you materialized from the events, such as an `events` table. Rows still in the streaming buffer cannot be deleted: run it again later, then confirm that no rows remain.
 
 #### Firestore user data deletion
 

@@ -61,7 +61,7 @@ The JSON body must follow these rules:
 | `event_id` | `{page_id}_{random_id}`, where both segments contain 15 alphanumeric characters |
 | `event_name` | Non-empty backend or offline event name; not `page_view` or `get_user_data` |
 | `event_origin` | Exactly `Streaming Protocol` |
-| `event_data` | Non-empty object with `event_type: "event"` and the required nullable attribution fields shown below |
+| `event_data` | Non-empty object with `event_type: "event"` and the nullable attribution fields shown below: `source`, `campaign`, `campaign_id`, `campaign_click_id`, `campaign_term` and `campaign_content` are required, `medium` and `campaign_click_id_type` optional |
 | `user_data`, `session_data` | Optional JSON object or `null`; an empty object is allowed |
 | `gtm_data` | Optional JSON object or `null`; values must be strings, integers or `null` |
 | `consent_data` | Optional non-empty JSON object or `null`; values must be strings or `null` |
@@ -72,7 +72,7 @@ The JSON body must follow these rules:
 
 Except for `session_data.user_id`, `user_data` and `session_data` must not contain the server-managed names documented as reserved parameters in the [Server-side Client Tag](https://github.com/nameless-analytics/server-side-client-tag/#user-data). Requests containing them are rejected with `400 Bad Request` before storage.
 
-Unknown top-level fields are rejected. Put custom parameters inside the appropriate scoped object. Invalid cookies or payloads return `400`; authentication and User-Agent failures return `401` or `403`. See the [Troubleshooting Guide](../setup-guides/TROUBLESHOOTING-GUIDE.md) for individual responses.
+Unknown top-level fields are rejected. Put custom parameters inside the appropriate scoped object. Invalid cookies or payloads return `400` and a missing or wrong API key returns `401`. A wrong User-Agent, an unauthorized `Origin` or a Server-side Client Tag without **Add API key for Streaming Protocol** enabled returns `403`. See the [Troubleshooting Guide](../setup-guides/TROUBLESHOOTING-GUIDE.md) for individual responses.
 
 
 ## Payload
@@ -122,7 +122,7 @@ This is a minimal valid `purchase` request body:
 }
 ```
 
-Do not include `client_id` or `session_id` in the body: the server derives them from the cookies. Send only the partial `page_id` and `event_id`; the server adds the user and session prefix before storage. It also calculates `channel_grouping` from the `source` and campaign values supplied in `event_data`. See [Server-side ID Management](../README.md#server-side-id-management) for the resulting full identifiers.
+Do not include `client_id` or `session_id` in the body: the server derives them from the cookies. Send only the partial `page_id` and `event_id`; the server adds the user and session prefix before storage. It also calculates `channel_grouping` and `channel_paid` from the `source`, `medium` and `campaign_click_id_type` supplied in `event_data`. See [Server-side ID Management](../README.md#server-side-id-management) for the resulting full identifiers.
 
 
 ## Reference implementations
@@ -155,7 +155,7 @@ Edit the selected script:
 |:---|:---|
 | `na_s` | Full session cookie captured from the website event. The script derives `na_u` from it |
 | `page_date` | Date of that page view in `YYYY-MM-DD` format |
-| `full_endpoint` | GTM Server endpoint, for example `https://gtm.example.com/tm/nameless` |
+| `full_endpoint` | GTM Server endpoint, for example `https://gtm.example.com/na/collect` |
 | `origin` | Website origin allowed by the Server-side Client Tag |
 | `api_key` | API key configured in the Server-side Client Tag |
 | `gtm_preview_header` | Optional GTM Server preview header |

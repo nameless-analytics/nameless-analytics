@@ -3,10 +3,10 @@ declare dataset_name string default 'nameless_analytics';
 
 -- The standard channel grouping, as the Server-side Client Tag works it out
 -- (get_channel_grouping and get_channel_paid in server-side-client-tag/template.js):
--- where a session came from, and whether it was paid. For the events() table
--- function and for rows that never went through the tag, such as advertising
--- platform data. Customizations belong in get_custom_channel_grouping.
--- Generated: the dashboard's scripts/channel-grouping/generate.mjs.
+-- where a session came from, and whether it was paid. For rows that never went
+-- through the tag, such as advertising platform data you join yourself.
+-- Customizations belong in get_custom_channel_grouping. Keep it in sync with
+-- the tag: a rule changed in one belongs in the other.
 declare get_channel_grouping string default format ("""
 CREATE OR REPLACE FUNCTION `%s.%s.get_channel_grouping`(source STRING, medium STRING, campaign_click_id_type STRING)
 RETURNS STRING

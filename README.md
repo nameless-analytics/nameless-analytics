@@ -57,7 +57,7 @@ Its main characteristics are:
 ## Overview
 The browser tracker builds the event, the Server-side Client Tag validates and enriches it, Firestore maintains the current user/session state and BigQuery stores the historical event timeline.
 
-![Nameless Analytics schema](https://namelessanalytics.com/img/Nameless%20Analytics%20schema.png)
+![Nameless Analytics schema](https://namelessanalytics.com/img/homepage/nameless-analytics-schema.png)
 
 
 
@@ -88,7 +88,7 @@ Follow the [Setup Guides](setup-guides/SETUP-GUIDES.md) for the complete procedu
 ## Client-side collection
 The Client-side Tracker Tag builds the browser event, applies consent and page context, and sends requests sequentially to the configured server endpoint.
 
-Requests are sent with `keepalive`, so they survive the page being closed. Browsers refuse a `keepalive` request above 64 KB (shared with the other beacons on the page): such an event is not sent. A standard event weighs about 2.5 KB; what makes it grow is ecommerce items and the dataLayer state, which in a single-page application holds every push since the page was loaded.
+Requests are sent with `keepalive`, so they survive the page being closed. Browsers refuse `keepalive` requests above 64 KiB, a quota shared with the other beacons in flight on the page. An event larger than 64 KiB is sent without `keepalive`, so it still reaches the server but is lost if the page closes before the request completes; a smaller one that finds the quota already taken by other beacons is refused by the browser. A standard event weighs about 2.5 KiB; what makes it grow is ecommerce items and the dataLayer state, which in a single-page application holds every push since the page was loaded.
 
 
 ### Request payload data
@@ -308,7 +308,7 @@ The request data is sent via a POST request in JSON format. It is structured int
 |                    | campaign                      | String   | Client-side | Event campaign                                |
 |                    | campaign_id                   | String   | Client-side | Event campaign ID                             |
 |                    | campaign_click_id             | String   | Client-side | Event campaign click ID                       |
-|                    | campaign_click_id_type        | String   | Client-side | URL parameter the click ID came in: `gclid`, `fbclid`…|
+|                    | campaign_click_id_type        | String   | Client-side | URL parameter that carried the click ID: `gclid`, `fbclid`…|
 |                    | campaign_term                 | String   | Client-side | Event campaign term                           |
 |                    | campaign_content              | String   | Client-side | Event campaign content                        |
 |                    | medium                        | String   | Client-side | Event medium (`utm_medium`)                   |
@@ -493,7 +493,7 @@ See [Enable Bot protection](https://github.com/nameless-analytics/server-side-cl
 
 
 ### Channel grouping logic
-The server gives every event two values: `channel_grouping`, where the traffic came from, and `channel_paid`, whether it was paid. It reads them off `source`, `medium` and `campaign_click_id_type` (the URL parameter the click ID came in). User and session values are captured when their scopes are created; event-level values reflect the individual event.
+The server gives every event two values: `channel_grouping`, where the traffic came from, and `channel_paid`, whether it was paid. It reads them off `source`, `medium` and `campaign_click_id_type` (the URL parameter that carried the click ID). User and session values are captured when their scopes are created; event-level values reflect the individual event.
 
 GA4's default channel group was where this started, not a spec: it crosses the two questions into some twenty channels, and gets paid traffic wrong without its Google Ads link. Two short lists instead, each read top to bottom, the first match winning.
 
@@ -533,7 +533,7 @@ GA4's default channel group was where this started, not a spec: it crosses the t
 | No medium, an ad click ID² | `true` |
 | No medium, any other click ID or none | `false` |
 
-¹ A source is first looked up, without `www.` and then by its registrable domain, in the list of sources Google publishes for GA4 (Search, Social, Shopping and Video). A source the list does not have is matched by name: the name has to start the source or one of its dot-, dash- or underscore-separated parts, so `google` catches `www.google.it` and `googleads` but not `bingo.com`; `alice`, `aol`, `ask`, `bing`, `brave`, `fb` and `ig` have to be a whole part, and `t.co`, `x.com` and `threads.net` the whole domain.
+¹ A source is first looked up, without `www.` and then by its registrable domain, in the list of sources Google publishes for GA4 (Search, Social, Shopping and Video). A source the list does not have is matched by name: the name has to start the source or one of its dot-, dash- or underscore-separated parts, so `google` catches `www.google.it` and `googleads` but not `bingo.com`; `alice`, `aol`, `ask`, `bing`, `brave`, `fb` and `ig` have to be a whole part, and `t.co` and `x.com` the whole domain or the end of it (`mobile.x.com`).
 
 ² An ad click ID is one only an ad's click carries: `gclid`, `msclkid`, `wbraid`, `gbraid` or `dclid`. The others decide nothing: `fbclid` comes with organic posts and shared links too, and no platform tells what `ttclid`, `twclid`, `epik`, `li_fat_id` or `scclid` was. Tag those ads with UTM parameters.
 
@@ -542,17 +542,17 @@ Matching ignores case. The medium comes first: `linkedin` with medium `email` is
 | Source category | Names matched outside the GA4 list |
 | :--- | :--- |
 | **Search** | `360.cn`, `alice`, `aol`, `ask`, `baidu`, `bing`, `brave`, `duckduckgo`, `ecosia`, `google`, `naver`, `qwant`, `seznam`, `sogou`, `startpage`, `yahoo`, `yandex` |
-| **Social** | `facebook`, `fb`, `instagram`, `ig`, `threads.net`, `twitter`, `t.co`, `x.com`, `bsky`, `linkedin`, `lnkd.in`, `pinterest`, `reddit`, `vk.com`, `tiktok`, `snapchat`, `tumblr`, `wechat`, `whatsapp`, `telegram`, `discord`, `mastodon`, `quora` |
+| **Social** | `facebook`, `fb`, `instagram`, `ig`, `threads.net`, `threads.com`, `twitter`, `t.co`, `x.com`, `bsky`, `linkedin`, `lnkd.in`, `pinterest`, `reddit`, `vk.com`, `tiktok`, `snapchat`, `tumblr`, `wechat`, `whatsapp`, `telegram`, `discord`, `mastodon`, `quora` |
 | **Shopping** | `amazon`, `ebay`, `etsy`, `shopify`, `walmart`, `mercadolibre`, `alibaba`, `aliexpress`, `zalando` |
 | **Video** | `youtube`, `vimeo`, `netflix`, `twitch`, `dailymotion`, `hulu`, `disneyplus`, `wistia`, `youku` |
 | **AI** | `chatgpt`, `openai`, `gemini`, `bard`, `claude`, `copilot`, `perplexity`, `deepseek`, `grok`, plus any source on a `.ai` domain |
-| **Email** | `email`, `e-mail`, `e_mail`, `newsletter`, `mailchimp`, `sendgrid`, `sparkpost`, `klaviyo`, `brevo`, `hubspot` |
+| **Email** | `email`, `e-mail`, `e_mail`, `e mail`, `newsletter`, `mailchimp`, `sendgrid`, `sparkpost`, `klaviyo`, `brevo`, `hubspot` |
 
 </details>
 
 The [`get_channel_grouping`](tables/user-defined-functions/get_channel_grouping.sql) script installs both rules as UDFs, `get_channel_grouping(source, medium, campaign_click_id_type)` and `get_channel_paid(medium, campaign_click_id_type)`, for data that never went through the tag, such as advertising platform rows you join yourself.
 
-The [`get_custom_channel_grouping`](tables/user-defined-functions/get_custom_channel_grouping.sql) UDF is a second grouping beside the standard one, on the same fields. It returns `NULL` until you write your own rules into it; changes apply to historical results at query time without rewriting raw events.
+The [`get_custom_channel_grouping`](tables/user-defined-functions/get_custom_channel_grouping.sql) UDF is a second grouping beside the standard one, on source, medium, campaign and click ID. It returns `NULL` until you write your own rules into it; changes apply to historical results at query time without rewriting raw events.
 
 
 ### Server-side cookies

@@ -93,7 +93,7 @@ Save each template after import.
 1. Create a variable from **Nameless Analytics Client-side Tracker Configuration Variable**.
 2. Under **Server-side endpoint settings**, enter:
    - **Endpoint domain name:** the bare tagging-server domain, such as `gtm.example.com`, without protocol or trailing slash;
-   - **Endpoint path:** a dedicated path such as `/na/collect`, beginning with `/` and without a trailing slash.
+   - **Endpoint path:** a dedicated path such as `/na/collect`, beginning with `/` and without a trailing slash. The tag URL-encodes the path, so enter it as plain text and not already encoded (for example `/my path`, not `/my%20path`).
 3. Create a **Nameless Analytics Client-side Tracker Tag**.
 4. Select **Standard event name** → `page_view`, assign the configuration variable and use **All Pages** as the trigger.
 
@@ -204,7 +204,7 @@ dataLayer.push({
 
 ### Authentication
 
-Use the reserved events `login`, `logout` and `sign_up`. Map `user_id` under the configuration variable's **Session parameters**:
+Use the standard events `login`, `logout` and `sign_up`. Map `user_id` under the configuration variable's **Session parameters**:
 
 ```javascript
 dataLayer.push({
@@ -280,7 +280,7 @@ Configure the CMP or consent implementation to set a Consent Mode default before
 
 ### 2. Configure the tracker variable
 
-Enable **Respect Google Consent Mode** under **Consent Settings**:
+Enable **Respect Google Consent Mode** under **Advanced settings**:
 
 - `granted`: events are sent normally;
 - `denied`: events are held until a later consent update;
@@ -299,7 +299,7 @@ Cross-domain tracking keeps the current Nameless Analytics session when a visito
 
 Enable **Enable cross-domain tracking**, add the destination domains under **Cross-domain domains**, and ensure each site has a valid server endpoint. Invalid or expired values are ignored without rejecting the event. See [Cross-domain architecture](../README.md#cross-domain-architecture) and [Cross-domain troubleshooting](TROUBLESHOOTING-GUIDE.md#cross-domain-decoration) for the internal flow and limitations.
 
-Map each first-party tagging domain according to your hosting provider: [App Engine standard](https://cloud.google.com/appengine/docs/standard/mapping-custom-domains), [App Engine flexible](https://cloud.google.com/appengine/docs/flexible/mapping-custom-domains), [Cloud Run](https://cloud.google.com/run/docs/mapping-custom-domains) or [Stape](https://help.stape.io/hc/en-us/articles/4405367809681-How-to-setup-custom-domain-for-server-side-Google-Tag-Manager).
+Map each first-party tagging domain according to your hosting provider: [App Engine standard](https://cloud.google.com/appengine/docs/standard/mapping-custom-domains), [App Engine flexible](https://cloud.google.com/appengine/docs/flexible/mapping-custom-domains), [Cloud Run](https://cloud.google.com/run/docs/mapping-custom-domains) or [Stape](https://stape.io/helpdesk/documentation/add-custom-domain-in-stape).
 
 ### One client-side GTM container for multiple sites
 
@@ -327,7 +327,7 @@ This allows requests and `Set-Cookie` responses to use the appropriate first-par
 
 ### Two server-side GTM containers, one per site
 
-Configure each site and tagging server independently. Cross-domain decoration carries the session between them; no shared server-container configuration is required.
+Configure each site and tagging server independently, but point both Server-side Client Tags to the same Google BigQuery project, dataset and table: Firestore is read in that same project, so the destination finds the user and session that cross-domain decoration carries. With different projects, the destination starts the user over, without its sessions and acquisition.
 
 ## How to set up and customize ecommerce tracking
 
@@ -343,7 +343,7 @@ Push the `ecommerce` object with the event that fires the tracker tag, for examp
 
 ### 2. Tracker configuration
 
-Under the client tag's **Advanced settings**, enable **Add ecommerce data from dataLayer**. The tag reads the ecommerce object associated with the current GTM event.
+Under the Client-side Tracker Tag's **Advanced settings**, enable **Add ecommerce data from dataLayer**. The tag reads the ecommerce object associated with the current GTM event.
 
 ### 3. Server-side processing
 
@@ -359,7 +359,7 @@ Revenue values are currently aggregated without currency conversion. Normalize a
 
 ## How to send events via Streaming Protocol
 
-Use the Streaming Protocol for offline or backend events that must be attributed to an existing website session. Configure its `X-Api-Key`, required User-Agent and `Origin`, and do not use it for `page_view`. See the [Streaming Protocol documentation](../streaming-protocol/STREAMING-PROTOCOL.md) for payload and implementation examples.
+Use the Streaming Protocol for offline or backend events that must be attributed to an existing website session. Send the configured `X-Api-Key` and the required User-Agent, add `Origin` when authorized-origin filtering is enabled, and do not use it for `page_view`. See the [Streaming Protocol documentation](../streaming-protocol/STREAMING-PROTOCOL.md) for payload and implementation examples.
 
 ## How to set up first-party library hosting
 
@@ -374,7 +374,7 @@ Download:
 
 ### 2. Host the libraries on your infrastructure
 
-Upload both files over HTTPS to a first-party domain or subdomain and preserve their original filenames. The tag builds the final URLs from the configured domain and directory.
+Upload both files over HTTPS to a first-party domain or subdomain and preserve their original filenames. The tag builds the final URLs from the configured domain and directory. If a file is replaced with different content, the tag logs `Invalid library content` and reports a failure.
 
 ### 3. Update the GTM configuration
 
@@ -382,7 +382,7 @@ Under **Advanced settings** in the configuration variable:
 
 1. enable **Load JavaScript libraries in first-party mode**;
 2. set **Custom library domain name** without protocol or trailing slash;
-3. set **Custom library path** beginning with `/` and without a trailing slash.
+3. set **Custom library path** beginning with `/` and without a trailing slash. Like the endpoint path, it is URL-encoded by the tag, so enter it as plain text.
 
 For example, domain `www.example.com` and path `/assets/js` produce `https://www.example.com/assets/js/nameless-analytics_vX.X.X.min.js`.
 
