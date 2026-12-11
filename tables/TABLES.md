@@ -246,9 +246,9 @@ Before running it:
 
 1. Configure `client_id`, project, dataset and service-account path.
 2. Install the `google-cloud-firestore` and `google-cloud-bigquery` Python packages.
-3. Verify that the credentials can execute BigQuery DML (BigQuery Job User and Data Editor) and read and delete Firestore documents (Cloud Datastore User).
+3. Verify that the credentials can execute BigQuery DML (BigQuery Job User and Data Editor) and read, list and delete Firestore documents (Cloud Datastore User).
 
-The script deletes every row of the `client_id` from `events_raw`, and from an `events` table if you materialized one, then deletes the Firestore document. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock.
+The script deletes every row of the `client_id` from `events_raw`, and from an `events` table if you materialized one, then deletes the Firestore user document and all its sessions. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock.
 
 BigQuery first, Firestore last: if a step fails, the run can be repeated. Rows streamed in the last minutes are still in BigQuery's streaming buffer, where DML cannot change them; the script then stops before deleting anything else and asks to run it again in about 90 minutes.
 
@@ -271,7 +271,7 @@ Do the same in any table you materialized from the events, such as an `events` t
 
 #### Firestore user data deletion
 
-In the `users` collection, delete the document whose ID matches `client_id`. This removes the user snapshot and its session summaries.
+In the `users` collection, delete the document whose ID matches `client_id`. The Firestore console deletes its `sessions` collection with it, one document per session.
 
 ### Event volume check
 

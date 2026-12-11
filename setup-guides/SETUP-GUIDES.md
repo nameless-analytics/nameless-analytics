@@ -268,7 +268,7 @@ dataLayer.push({
 2. Map `user_id` under **Session parameters**.
 3. Add profile properties such as `user_tier` under **User parameters**.
 
-Avoid unnecessary or sensitive fields. Every custom property grows the Firestore user document and may accelerate the [1 MiB document limit](TROUBLESHOOTING-GUIDE.md#firestore-1-mib-document-limit).
+Avoid unnecessary or sensitive fields.
 
 ## How to respect user consents
 

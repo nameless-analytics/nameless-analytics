@@ -38,7 +38,7 @@ def delete_user_data():
     print(f"👉 Delete data for client_id: {client_id}")
 
 
-    # Delete BigQuery data first: the Firestore document is deleted only once BigQuery succeeded,
+    # Delete BigQuery data first: the Firestore data is deleted only once BigQuery succeeded,
     # so a failed run can always be repeated.
     print("👉 Delete data from BigQuery")
 
@@ -76,7 +76,7 @@ def delete_user_data():
                 print("  👉 Nothing else was deleted. Run the script again in about 90 minutes.")
             else:
                 print(f"  🔴 BigQuery Error on '{table_id}': {e}")
-                print("  👉 The Firestore document was not deleted. Run the script again.")
+                print("  👉 Firestore data was not deleted. Run the script again.")
             print("Function execution end: 👎")
             return
 
@@ -86,22 +86,28 @@ def delete_user_data():
             print(f"  🟠 BigQuery: client_id '{client_id}' not found in '{table_id}'")
 
 
-    # Delete Firestore data last
+    # Delete Firestore data last: the user document and all its sessions (users/{client_id}/sessions/{session_id})
     print("👉 Delete data from Firestore")
 
     try:
         db = firestore.Client.from_service_account_json(credentials_path)
         doc_ref = db.collection('users').document(client_id)
+        user_exists = doc_ref.get().exists
 
-        if doc_ref.get().exists:
-            doc_ref.delete()
-            print(f"  🟢 Firestore: Document '{client_id}' deleted successfully")
+        # Run even when the user document is missing, so sessions left without it are deleted too.
+        # recursive_delete counts the user document as well.
+        deleted_sessions = db.recursive_delete(doc_ref) - 1
+
+        if user_exists:
+            print(f"  🟢 Firestore: Document '{client_id}' and {deleted_sessions} sessions deleted successfully")
+        elif deleted_sessions > 0:
+            print(f"  🟢 Firestore: {deleted_sessions} sessions of '{client_id}' deleted successfully")
         else:
             print(f"  🟠 Firestore: Document '{client_id}' not found")
 
     except Exception as e:
         print(f"  🔴 Firestore Error: {e}")
-        print("  👉 BigQuery data was deleted. Run the script again to delete the Firestore document.")
+        print("  👉 BigQuery data was deleted. Run the script again to delete the Firestore data.")
         print("Function execution end: 👎")
         return
 

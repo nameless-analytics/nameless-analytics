@@ -582,20 +582,31 @@ Firestore is written before BigQuery, so every BigQuery row carries the user and
 
 
 ### Firestore as last updated snapshot
-Each user document contains the latest user values and an array of session summaries. First-touch fields remain fixed, while exit information and session end time follow the latest valid event.
+Each user document contains the latest user values, and each session of the user has its own document in the user's `sessions` collection. First-touch fields remain fixed, while exit information and session end time follow the latest valid event.
 
 <details><summary>Firestore document structure example</summary>
 
 <br>
 
-![Nameless Analytics - Firestore collection schema](https://github.com/user-attachments/assets/d27c3ca6-f039-4702-853e-81e71ed033c2)
+```text
+users/{client_id}
+  user_date, user_source, user_channel_grouping, ...  (first touch)
+  user_first_session_timestamp, user_last_session_timestamp, user_session_count
+  custom user parameters
+
+  sessions/{session_id}
+    session_date, session_id, session_number, cross_domain_session
+    session_source, session_channel_grouping, ...  (first touch of the session)
+    landing and exit page, session_start_timestamp, session_end_timestamp
+    user_id, custom session parameters
+```
 
 Firestore ensures data integrity by managing how parameters are updated across hits:
 
 | Scope | Type | Parameters | Logic |
 | :--- | :--- | :--- | :--- |
 | **User** | **First-Touch** | `user_date`, `user_source`, `user_tld_source`, `user_campaign`, `user_campaign_id`, `user_campaign_click_id`, `user_campaign_click_id_type`, `user_campaign_term`, `user_campaign_content`, `user_medium`, `user_channel_grouping`, `user_channel_paid`, `user_device_type`, `user_country`, `user_city`, `user_language`,   `user_first_session_timestamp` | Recorded at first visit, **never overwritten**. |
-| **User** | **Last-Touch** | `user_last_session_timestamp` | Updated at the start of every new session. |
+| **User** | **Last-Touch** | `user_last_session_timestamp`, `user_session_count` | Updated at the start of every new session. `user_session_count` sets the `session_number` of the new session and is not sent to BigQuery. |
 | **Session** | **First-Touch** | `session_date`, `session_number`, `session_start_timestamp`, `session_source`, `session_tld_source`, `session_campaign`, `session_campaign_id`, `session_campaign_click_id`, `session_campaign_click_id_type`, `session_campaign_term`, `session_campaign_content`, `session_medium`, `session_channel_grouping`, `session_channel_paid`, `session_device_type`, `session_country`, `session_city`, `session_language`, `session_hostname`, `session_browser_name`, `session_landing_page_category`, `session_landing_page_url`, `session_landing_page_path`, `session_landing_page_title` | Set at session start, persists throughout the session. |
 | **Session** | **Last-Touch** | `session_exit_page_category`, `session_exit_page_url`, `session_exit_page_path`, `session_exit_page_title`, `session_end_timestamp` | **Updated on every hit** to reflect the latest state. |
 | **Session** | **Progressive** | `cross_domain_session` | Flags as 'Yes' if any hit in the session is cross-domain. |
@@ -661,7 +672,7 @@ Extraction is positional: missing parts return `NULL`, while values in the wrong
 
 ## Google Cloud costs
 
-The main cost drivers are the tagging-server runtime, one Firestore read/write cycle per event, BigQuery ingestion and storage, and the queries run for reporting. Actual cost depends on region, traffic, retention, query design and hosting provider.
+The main cost drivers are the tagging-server runtime, two Firestore document reads and one write per event, BigQuery ingestion and storage, and the queries run for reporting. Actual cost depends on region, traffic, retention, query design and hosting provider.
 
 Review current [Cloud Run](https://cloud.google.com/run/pricing), [App Engine](https://cloud.google.com/appengine/pricing), [Firestore](https://cloud.google.com/firestore/pricing) and [BigQuery](https://cloud.google.com/bigquery/pricing) pricing for your deployment. Configure budgets, alerts and BigQuery query limits before production use.
 

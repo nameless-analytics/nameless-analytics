@@ -125,12 +125,6 @@ For Firestore failures, verify the project, quotas, Firestore Native Mode and th
 
 For BigQuery failures, verify the project, dataset, table schema, quotas and that the runtime service account has `roles/bigquery.dataEditor`. Custom forwarding is skipped. Firestore has already processed the event, so the user and session state includes it even though the row is not in `events_raw`.
 
-#### Firestore 1 MiB document limit
-
-Firestore user documents have a hard [1 MiB limit](https://firebase.google.com/docs/firestore/quotas#limits). The document grows as sessions and custom user or session parameters are added.
-
-When the next update would exceed the limit, Firestore refuses it and BigQuery and custom forwarding are not attempted for that event. Reduce the stored custom fields or session history before retrying, and review the snapshot model for users with many sessions.
-
 An unexpected exception uses one of these messages:
 
 ```text
