@@ -1,8 +1,9 @@
 # Nameless Analytics | Setup Guides
 
-Use these guides to install Nameless Analytics, configure tracking and enable optional features. For the platform architecture and data model, [start with the main README](../README.md#overview). For errors during implementation, use the [Troubleshooting Guide](TROUBLESHOOTING-GUIDE.md).
+Use these guides to install Nameless Analytics, configure tracking and enable optional features. For an overview of how Nameless Analytics works, see the [main README](../README.md#overview). For errors during implementation, use the [Troubleshooting Guide](TROUBLESHOOTING-GUIDE.md).
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 ## Table of Contents
 
@@ -30,10 +31,10 @@ Use these guides to install Nameless Analytics, configure tracking and enable op
   - [2. Configure the GTM tag](#2-configure-the-gtm-tag)
 - [How to set up user ID and user properties](#how-to-set-up-user-id-and-user-properties)
   - [1. Expose user data to the dataLayer](#1-expose-user-data-to-the-datalayer)
-  - [2. Configure Nameless Analytics Client-side Tracker Configuration Variable](#2-configure-nameless-analytics-client-side-tracker-configuration-variable)
+  - [2. Configure the Configuration Variable](#2-configure-the-configuration-variable)
 - [How to respect user consents](#how-to-respect-user-consents)
   - [1. Enable consent initialization](#1-enable-consent-initialization)
-  - [2. Configure the tracker variable](#2-configure-the-tracker-variable)
+  - [2. Enable Consent Mode in the Configuration Variable](#2-enable-consent-mode-in-the-configuration-variable)
   - [3. Preserving acquisition data (the na_temp cookie)](#3-preserving-acquisition-data-the-na_temp-cookie)
 - [How to set up cross-domain tracking](#how-to-set-up-cross-domain-tracking)
   - [One client-side GTM container for multiple sites](#one-client-side-gtm-container-for-multiple-sites)
@@ -41,7 +42,6 @@ Use these guides to install Nameless Analytics, configure tracking and enable op
   - [One server-side GTM container for multiple sites](#one-server-side-gtm-container-for-multiple-sites)
   - [Two server-side GTM containers, one per site](#two-server-side-gtm-containers-one-per-site)
 - [How to set up and customize ecommerce tracking](#how-to-set-up-and-customize-ecommerce-tracking)
-  - [Ecommerce tracking initialization](#ecommerce-tracking-initialization)
   - [1. dataLayer requirement](#1-datalayer-requirement)
   - [2. Tracker configuration](#2-tracker-configuration)
   - [3. Server-side processing](#3-server-side-processing)
@@ -92,10 +92,10 @@ Save each template after import.
 
 1. Create a variable from **Nameless Analytics Client-side Tracker Configuration Variable**.
 2. Under **Server-side endpoint settings**, enter:
-   - **Endpoint domain name:** the bare tagging-server domain, such as `gtm.example.com`, without protocol or trailing slash;
+   - **Endpoint domain name:** the bare tagging-server domain, such as `gtm.example.com`, without protocol or trailing slash.
    - **Endpoint path:** a dedicated path such as `/na/collect`, beginning with `/` and without a trailing slash. The tag URL-encodes the path, so enter it as plain text and not already encoded (for example `/my path`, not `/my%20path`).
 3. Create a **Nameless Analytics Client-side Tracker Tag**.
-4. Select **Standard event name** → `page_view`, assign the configuration variable and use **All Pages** as the trigger.
+4. Select **Standard event name** → `page_view`, assign the Configuration Variable and use **All Pages** as the trigger.
 
 ### 3b. Server-side container configuration
 
@@ -110,11 +110,11 @@ The client-side and server-side paths must match exactly. Do not share the Namel
 
 Open Preview Mode for both containers, load the website and verify one `page_view`:
 
-1. the browser console shows the tracker initialization;
-2. the request appears in the Network tab and returns Nameless Analytics JSON;
-3. GTM Server Preview shows that the Server-side Client Tag claimed the request;
-4. the response reports `firestore: success` and `bigquery: success`;
-5. the user/session exists in Firestore and the event exists in BigQuery.
+1. The browser console shows the tracker initialization.
+2. The request appears in the Network tab and returns Nameless Analytics JSON.
+3. GTM Server Preview shows that the Server-side Client Tag claimed the request.
+4. The response reports `firestore: success` and `bigquery: success`.
+5. The user/session exists in Firestore and the event exists in BigQuery.
 
 Use the [Troubleshooting Guide](TROUBLESHOOTING-GUIDE.md) if any stage fails.
 
@@ -122,7 +122,7 @@ Use the [Troubleshooting Guide](TROUBLESHOOTING-GUIDE.md) if any stage fails.
 
 `page_view` creates the user and session context, sets the server cookies and records the page. It must be the first Nameless Analytics event on every physical page load; earlier interactions become [orphan events](TROUBLESHOOTING-GUIDE.md#event-sequence).
 
-Additional `page_view` events on the same physical page are virtual page views. They update page context and referrer, and they and the events after them are internal traffic with no event-level acquisition, even when the URL still contains campaign parameters. The existing user/session acquisition is not replaced. See [SPA & History Management](../README.md#spa--history-management) for reporting implications.
+Additional `page_view` events on the same physical page are virtual page views. They update page context and referrer, and they and the events after them are internal traffic with no event-level acquisition, even when the URL still contains campaign parameters. The existing user/session acquisition is not replaced. See [SPA & history management](../README.md#spa--history-management) for reporting implications.
 
 ### Via GTM standard page view trigger
 
@@ -150,11 +150,11 @@ dataLayer.push({
 });
 ```
 
-Map or [override the page parameters](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#page-data) in the configuration variable before firing the tag.
+Map or [override the page parameters](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#page-data) in the Configuration Variable before firing the tag.
 
 ## How to track standard events
 
-For each event, create a GTM trigger, create any required Data Layer Variables, then create a **Nameless Analytics Client-side Tracker Tag** using the same configuration variable as `page_view`. Select the corresponding **Standard event name** and map the listed **Event parameters**.
+For each event, create a GTM trigger, create any required Data Layer Variables, then create a **Nameless Analytics Client-side Tracker Tag** using the same Configuration Variable as `page_view`. Select the corresponding **Standard event name** and map the listed **Event parameters**.
 
 ### Consent update
 
@@ -180,7 +180,7 @@ function() {
 
 ### Page closed
 
-Fire `page_closed` from your page-exit logic, commonly a `visibilitychange` listener. The tracker uses a keepalive request, but delivery during page closure is not guaranteed by the browser.
+Fire `page_closed` from your page-exit logic, commonly a `visibilitychange` listener.
 
 ### Search results view
 
@@ -204,7 +204,7 @@ dataLayer.push({
 
 ### Authentication
 
-Use the standard events `login`, `logout` and `sign_up`. Map `user_id` under the configuration variable's **Session parameters**:
+Use the standard events `login`, `logout` and `sign_up`. Map `user_id` under the Configuration Variable's **Session parameters**:
 
 ```javascript
 dataLayer.push({
@@ -262,7 +262,7 @@ dataLayer.push({
 });
 ```
 
-### 2. Configure Nameless Analytics Client-side Tracker Configuration Variable
+### 2. Configure the Configuration Variable
 
 1. Create Data Layer Variables for the exposed values.
 2. Map `user_id` under **Session parameters**.
@@ -278,14 +278,9 @@ Nameless Analytics can follow the `analytics_storage` state exposed through Goog
 
 Configure the CMP or consent implementation to set a Consent Mode default before the GTM container loads, then issue an `update` when the visitor makes a choice.
 
-### 2. Configure the tracker variable
+### 2. Enable Consent Mode in the Configuration Variable
 
-Enable **Respect Google Consent Mode** under **Advanced settings**:
-
-- `granted`: events are sent normally;
-- `denied`: events are held until a later consent update; the tag reports a success to GTM as soon as the event is put on hold;
-- `analytics_storage` missing or unset: the request is aborted and no event is sent;
-- Consent Mode missing: the tag aborts without sending data.
+Enable **Respect Google Consent Mode** under **Advanced settings**. See [Respect Google Consent Mode](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#respect-google-consent-mode) for how events are handled in each consent state.
 
 ### 3. Preserving acquisition data (the na_temp cookie)
 
@@ -297,7 +292,7 @@ While `analytics_storage` is denied, the tracker preserves source, campaign and 
 
 Cross-domain tracking keeps the current Nameless Analytics session when a visitor follows a configured link to another site. The source site requests the current server-issued identity, decorates the destination URL with a short-lived `na_id`, and the destination validates it on its first `page_view`.
 
-Enable **Enable cross-domain tracking**, add the destination domains under **Cross-domain domains**, and ensure each site has a valid server endpoint. Invalid or expired values are ignored without rejecting the event. See [Cross-domain architecture](../README.md#cross-domain-architecture) and [Cross-domain troubleshooting](TROUBLESHOOTING-GUIDE.md#cross-domain-decoration) for the internal flow and limitations.
+Enable **Enable cross-domain tracking**, add the destination domains under **Cross-domain domains**, and ensure each site has a valid server endpoint. See [Cross-domain architecture](../README.md#cross-domain-architecture) and [Cross-domain troubleshooting](TROUBLESHOOTING-GUIDE.md#cross-domain-decoration) for the internal flow and limitations.
 
 Map each first-party tagging domain according to your hosting provider: [App Engine standard](https://cloud.google.com/appengine/docs/standard/mapping-custom-domains), [App Engine flexible](https://cloud.google.com/appengine/docs/flexible/mapping-custom-domains), [Cloud Run](https://cloud.google.com/run/docs/mapping-custom-domains) or [Stape](https://stape.io/helpdesk/documentation/add-custom-domain-in-stape).
 
@@ -333,13 +328,11 @@ Configure each site and tagging server independently, but point both Server-side
 
 Nameless Analytics can capture GA4-style ecommerce objects from the current Data Layer event and expose them through the ecommerce reporting functions.
 
-### Ecommerce tracking initialization
-
 Use the standard GA4 ecommerce object where possible. A custom schema can still be stored, but the provided reporting functions must be adapted to its JSON paths.
 
 ### 1. dataLayer requirement
 
-Push the `ecommerce` object with the event that fires the tracker tag, for example `view_item`, `add_to_cart`, `begin_checkout` or `purchase`.
+Push the `ecommerce` object with the event that fires the Client-side Tracker Tag, for example `view_item`, `add_to_cart`, `begin_checkout` or `purchase`.
 
 ### 2. Tracker configuration
 
@@ -351,11 +344,11 @@ The server stores the ecommerce object as JSON in `events_raw.ecommerce`. For no
 
 ### Advanced ecommerce reporting
 
-- [Transactions](../tables/TABLES.md#transactions) reports order-level values;
-- [Products](../tables/TABLES.md#products) flattens ecommerce items;
-- [Ecommerce Funnel](../tables/TABLES.md#ecommerce-funnel) reports progression from view to purchase.
+- [Transactions](../tables/TABLES.md#transactions) reports order-level values.
+- [Products](../tables/TABLES.md#products) flattens ecommerce items.
+- [Ecommerce funnel](../tables/TABLES.md#ecommerce-funnel) reports progression from view to purchase.
 
-Revenue values are currently aggregated without currency conversion. Normalize amounts to one reporting currency before sending them, or separate reporting by currency.
+Revenue is summed as sent: send all amounts in one currency, or report each currency separately.
 
 ## How to send events via Streaming Protocol
 
@@ -369,7 +362,7 @@ First-party hosting reduces dependency on public CDNs and can reduce blocking by
 
 Download:
 
-1. `nameless-analytics_vX.X.X.min.js`, from the [`lib/` folder](https://github.com/nameless-analytics/client-side-tracker-tag/tree/main/lib) of the client-side tracker, the version the installed template expects;
+1. `nameless-analytics_vX.X.X.min.js`, from the [`lib/` folder](https://github.com/nameless-analytics/client-side-tracker-tag/tree/main/lib) of the client-side tracker, the version the installed template expects.
 2. [ua-parser.pack.min.js](https://cdn.jsdelivr.net/npm/ua-parser-js@1.0.40/dist/ua-parser.pack.min.js), currently pinned to `ua-parser-js@1.0.40`.
 
 ### 2. Host the libraries on your infrastructure
@@ -378,11 +371,11 @@ Upload both files over HTTPS to a first-party domain or subdomain and preserve t
 
 ### 3. Update the GTM configuration
 
-Under **Advanced settings** in the configuration variable:
+Under **Advanced settings** in the Configuration Variable:
 
-1. enable **Load JavaScript libraries in first-party mode**;
-2. set **Custom library domain name** without protocol or trailing slash;
-3. set **Custom library path** beginning with `/` and without a trailing slash. Like the endpoint path, it is URL-encoded by the tag, so enter it as plain text.
+1. Enable **Load JavaScript libraries in first-party mode**.
+2. Set **Custom library domain name** without protocol or trailing slash.
+3. Set **Custom library path** beginning with `/` and without a trailing slash. Like the endpoint path, it is URL-encoded by the tag, so enter it as plain text.
 
 For example, domain `www.example.com` and path `/assets/js` produce `https://www.example.com/assets/js/nameless-analytics_vX.X.X.min.js`.
 
@@ -406,17 +399,17 @@ Credentials configured here are not sent to the visitor's browser, but they rema
 
 ## How to enforce security & bot protection
 
-These controls improve traffic quality and restrict normal browser requests. They do not replace API authentication, rate limiting or an edge security layer.
+These controls improve traffic quality and restrict normal browser requests.
 
 ### 1. Authorized domains (CORS-like protection)
 
-Enable **Accept requests from authorized domains only** under **Client settings** → **Security rules**, then add bare domain names under **Authorized domains**. The current comparison uses Effective TLD+1, so one entry covers all subdomains. Include production, staging and every cross-domain participant.
+Enable **Accept requests from authorized domains only** under **Client settings** → **Security rules**, then add bare domain names under **Authorized domains**. The comparison uses the registrable domain (eTLD+1), so one entry covers all subdomains. Include production, staging and every cross-domain participant.
 
-Requests without `Origin` are rejected when this option is enabled. The browser tracker sends it automatically; custom backend and Streaming Protocol clients must add it explicitly. Because non-browser callers can spoof `Origin`, treat this as a browser-origin filter rather than authentication.
+Requests without `Origin` are rejected when this option is enabled. The browser tracker sends it automatically; custom backend and Streaming Protocol clients must add it explicitly.
 
 ### 2. Bot & automated traffic protection
 
-Enable **Enable Bot protection** to reject User-Agents matching the built-in automation list. This is a heuristic and can produce false positives. A missing User-Agent is always rejected; Streaming Protocol requests must use exactly `Nameless Analytics - Streaming Protocol` even when general bot protection is disabled. See [Enable Bot protection](https://github.com/nameless-analytics/server-side-client-tag/#enable-bot-protection) for the maintained signature list.
+Enable **Enable Bot protection** to reject User-Agents matching the built-in automation list. A missing User-Agent is always rejected; Streaming Protocol requests must use exactly `Nameless Analytics - Streaming Protocol` even when general bot protection is disabled. See [Enable Bot protection](https://github.com/nameless-analytics/server-side-client-tag/#enable-bot-protection) for the maintained signature list.
 
 ### 3. IP blacklisting
 
@@ -432,18 +425,14 @@ Start with `events_raw`, `calendar_dates` and only the reporting routines needed
 
 ### Best practices for accuracy
 
-- describe important tables, fields and parameters in business language;
-- define filters, reporting timezone, currency and metric semantics in the agent instructions;
-- use verified queries—previously called golden queries—to demonstrate approved calculations;
-- review generated SQL and configure BigQuery cost controls before sharing the agent.
-
-These inputs guide and ground the agent; they do not train a new model on the dataset.
+- Describe important tables, fields and parameters in business language.
+- Define filters, reporting timezone, currency and metric semantics in the agent instructions.
+- Use verified queries to demonstrate approved calculations.
+- Review generated SQL and configure BigQuery cost controls before sharing the agent.
 
 ## Data governance & privacy compliance
 
-To process a user deletion request, remove the identifier from both Firestore and BigQuery. The provided [User Data Deletion Script](../tables/TABLES.md#delete-user-data-script) is a reference utility, not an atomic transaction: verify its project IDs and target `client_id`, then confirm deletion independently in both stores. See [manual deletion](../tables/TABLES.md#manual-user-data-deletion) for the alternative procedure.
-
-Server-side deletion does not remove the `na_u` cookie from the visitor's browser. If that cookie remains, a later `page_view` can recreate the same `client_id` with a new history. See [Cookies are not deleted](../tables/TABLES.md#cookies-are-not-deleted).
+To process a user deletion request, remove the user's `client_id` from both Firestore and BigQuery. See [Data governance & maintenance](../tables/TABLES.md#data-governance--maintenance) for the deletion script, the manual procedure and the `na_u` cookie that stays in the visitor's browser.
 
 Configure retention and access controls for the raw dataset, and avoid sending unnecessary personal or sensitive data through URLs, `dataLayer`, ecommerce objects or custom parameters.
 

@@ -1,8 +1,9 @@
 # Nameless Analytics | Troubleshooting Guide
 
-Use this guide to identify the cause of a failed request or an unexpected value. For an overview of the platform, [start here](../README.md#overview).
+Use this guide to identify the cause of a failed request or an unexpected value. For an overview of how Nameless Analytics works, see the [main README](../README.md#overview).
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 ## Table of Contents
 
@@ -40,7 +41,7 @@ The browser console shows client-side failures. GTM Server Preview shows whether
 
 ## Server responses
 
-A non-success response ends with:
+When the server refuses a request, the browser console ends with:
 
 ```text
 [event_name] > 🔴 Request refused
@@ -93,7 +94,7 @@ The request is not allowed to proceed.
 
 | Server log | Meaning and action |
 |:---|:---|
-| `🔴 Request origin not authorized` | The `Origin` header is missing or its Effective TLD+1 is not listed under **Authorized domains**. Add the bare domain name and ensure custom server-to-server requests send `Origin`. |
+| `🔴 Request origin not authorized` | The `Origin` header is missing or its registrable domain (eTLD+1) is not listed under **Authorized domains**. Add the bare domain name and ensure custom server-to-server requests send `Origin`. |
 | `🔴 Request IP not authorized` | The source IP is listed under **Banned IPs**. Remove it if the match is not intentional. |
 | `🔴 Missing User-Agent header. Request from bot` | No User-Agent was received. Use a normal browser for website events or the required Streaming Protocol User-Agent for backend events. |
 | `🔴 Invalid User-Agent header value. Request from bot` | The User-Agent matches a blocked automation signature, or a Streaming Protocol request is not using exactly `Nameless Analytics - Streaming Protocol`. |
@@ -122,7 +123,7 @@ The request passed validation, but a persistence or processing stage failed.
 
 For Firestore failures, verify the project, quotas, Firestore Native Mode and that the runtime service account has `roles/datastore.user`. BigQuery and custom forwarding are not attempted.
 
-For BigQuery failures, verify the project, dataset, table schema, quotas and that the runtime service account has `roles/bigquery.dataEditor`. Custom forwarding is skipped.
+For BigQuery failures, verify the project, dataset, table schema, quotas and that the runtime service account has `roles/bigquery.dataEditor`. Custom forwarding is skipped. Firestore has already processed the event, so the user and session state includes it even though the row is not in `events_raw`.
 
 #### Firestore 1 MiB document limit
 
@@ -168,7 +169,7 @@ The tag reports the outcome to GTM, so that tag sequencing works. A tag executio
 | Browser log | Meaning and action |
 |:---|:---|
 | `[event_name] > 🔴 Tracker configuration error: event has invalid Nameless Analytics Client-side Tracker Configuration Variable` | The tag has no valid configuration variable. Select a valid Nameless Analytics configuration in the tag. This message can appear even when normal logs are disabled. |
-| `[event_name] > 🔴 Unable to send request. Unauthorized domain: [hostname]` | The configuration has no endpoint for the current website. Add the hostname and its server-side endpoint to the configuration variable. |
+| `[event_name] > 🔴 Unable to send request. Unauthorized domain: [hostname]` | The configuration has no endpoint for the current website. Add the hostname and its server-side endpoint to the Configuration Variable. |
 | `[event_name] > 🔴 Invalid server-side endpoint domain: [domain]` | The configured endpoint domain contains an invalid protocol, path or host value. Enter only a valid domain name; configure the path separately. |
 | `[event_name] > 🔴 Main library not loaded from: [URL]` | The main tracker library could not be downloaded. Check the URL, Content Security Policy and ad blockers; first-party hosting avoids third-party CDN blocking. |
 | `[event_name] > 🔴 UA parser library not loaded from: [URL]` | The UA parser could not be downloaded. Check the URL, Content Security Policy and ad blockers. |
@@ -203,11 +204,11 @@ See [first-party library hosting](SETUP-GUIDES.md#how-to-set-up-first-party-libr
 
 The browser did not receive a readable Nameless Analytics response. Check the Network tab:
 
-- if no request appears, inspect connectivity, the endpoint configuration and payload size;
-- if the request appears, inspect its HTTP response, CORS headers and GTM Server Preview;
-- if the response is not Nameless Analytics JSON, verify that the correct endpoint handled the request.
+- If no request appears, inspect connectivity, the endpoint configuration and payload size.
+- If the request appears, inspect its HTTP response, CORS headers and GTM Server Preview.
+- If the response is not Nameless Analytics JSON, verify that the correct endpoint handled the request.
 
-Browsers allow 64 KiB of `keepalive` requests in flight on a page. A request that fits but finds that quota taken by other beacons is refused, and this message follows. A request larger than 64 KiB, usually because of a large `dataLayer` state or ecommerce item array, is sent without `keepalive`: it reaches the server, but is lost if the page closes first. Reduce the payload and send only the parameters you need.
+Browsers allow 64 KiB of `keepalive` requests in flight on a page. A request that fits but finds that quota taken by other beacons is refused, and this message follows. A request larger than 64 KiB, usually because of a large `dataLayer` state or ecommerce item array, is sent without `keepalive`: it reaches the server, but is lost if the page closes first. A standard event weighs about 2.5 KiB; ecommerce items and the `dataLayer` state make it grow, and in a single-page application the `dataLayer` state holds every push since the page was loaded. Reduce the payload and send only the parameters you need.
 
 A preceding generic message such as `[event_name] > 🔴 [error]` contains the browser error that triggered this final line.
 
@@ -255,8 +256,8 @@ The request succeeded, but a value is missing or unexpected.
 
 If `country` or `city` is `null`, verify that the server environment forwards one of the supported header pairs:
 
-- App Engine: `X-Appengine-Country` and `X-Appengine-City`;
-- Cloud Run load balancer: `X-Gclb-Country` and `X-Gclb-City`;
+- App Engine: `X-Appengine-Country` and `X-Appengine-City`.
+- Cloud Run load balancer: `X-Gclb-Country` and `X-Gclb-City`.
 - Stape GEO Headers: `X-GEO-Country` and `X-GEO-City`.
 
 ### Unexpected channel grouping

@@ -2,10 +2,11 @@
 
 The Nameless Analytics Streaming Protocol is a specialized implementation for sending data directly to the [Nameless Analytics Server-side Client Tag](https://github.com/nameless-analytics/server-side-client-tag/).
 
-For an overview of how Nameless Analytics works [start from here](../README.md#overview).
+For an overview of how Nameless Analytics works, see the [main README](../README.md#overview).
 
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 
 
@@ -39,7 +40,7 @@ Streaming Protocol events are stored in the session but excluded from the defaul
 | `Origin` | Your website origin, for example `https://example.com`. It must match the Server-side Client Tag configuration when authorized-origin filtering is enabled |
 | `User-Agent` | Exactly `Nameless Analytics - Streaming Protocol` |
 | `X-Api-Key` | The key configured in the Server-side Client Tag |
-| `Cookie` | `na_u={client_id}; na_s={client_id}_{session_id}-{page_id}` using the original website identifiers |
+| `Cookie` | `na_u={client_id}; na_s={session_id}-{page_id}` using the original website identifiers. The session ID already starts with the client ID. |
 | `X-Gtm-Server-Preview` | Optional preview header for GTM Server debugging |
 
 Each identifier segment contains 15 alphanumeric characters. If you changed the cookie prefix in the Server-side Client Tag, use the corresponding cookie names instead of `na_u` and `na_s`.
@@ -47,7 +48,7 @@ Each identifier segment contains 15 alphanumeric characters. If you changed the 
 > [!IMPORTANT]
 > Store the full `na_s` value together with the date of the page view you want to attach the backend event to. `page_date` cannot be derived from the cookie and is required to query the correct `events_raw` partition.
 
-Treat `X-Api-Key` as a server-side secret and load it from an environment variable or secret manager in production. `Origin` is an additional filter, not a substitute for authentication.
+Treat `X-Api-Key` as a server-side secret and load it from an environment variable or secret manager in production.
 
 The JSON body must follow these rules:
 
@@ -68,7 +69,7 @@ The JSON body must follow these rules:
 | `ecommerce` | Optional JSON object or `null`; an empty object is allowed |
 | `datalayer` | Optional JSON array or `null`; an empty array is allowed |
 
-`event_date` and `event_timestamp` must be the time the event is sent: today's date (UTC) and the current Unix time in milliseconds. Backdated events are not supported: the event is attached to the user's current session through the `na_s` cookie, and the daily refresh of the reporting tables only picks up events sent since its last run.
+`event_date` and `event_timestamp` must be the time the event is sent: today's date (UTC) and the current Unix time in milliseconds. Backdated events are not supported: the event is attached to the session currently stored in the `na_s` cookie.
 
 Except for `session_data.user_id`, `user_data` and `session_data` must not contain the server-managed names documented as reserved parameters in the [Server-side Client Tag](https://github.com/nameless-analytics/server-side-client-tag/#user-data). Requests containing them are rejected with `400 Bad Request` before storage.
 
@@ -122,12 +123,12 @@ This is a minimal valid `purchase` request body:
 }
 ```
 
-Do not include `client_id` or `session_id` in the body: the server derives them from the cookies. Send only the partial `page_id` and `event_id`; the server adds the user and session prefix before storage. It also calculates `channel_grouping` and `channel_paid` from the `source`, `medium` and `campaign_click_id_type` supplied in `event_data`. See [Server-side ID Management](../README.md#server-side-id-management) for the resulting full identifiers.
+Do not include `client_id` or `session_id` in the body: the server derives them from the cookies. Send only the partial `page_id` and `event_id`; the server adds the user and session prefix before storage. It also calculates `channel_grouping` and `channel_paid` from the `source`, `medium` and `campaign_click_id_type` supplied in `event_data`. See [Server-side ID management](../README.md#server-side-id-management) for the resulting full identifiers.
 
 
 ## Reference implementations
 
-The included [Python](streaming-protocol.py) and [JavaScript](streaming-protocol.js) scripts are proofs of concept. They query `events_raw` with the full `na_s` cookie and `page_date`, rebuild the required page context and send the request.
+The included [Python](streaming-protocol.py) and [JavaScript](streaming-protocol.js) scripts are reference implementations. They query `events_raw` with the full `na_s` cookie and `page_date`, rebuild the required page context and send the request.
 
 The Streaming Protocol does not perform this BigQuery lookup for you. A production caller must either reproduce it or persist the required `page_data` when the website event is collected. Keep API keys and Google Cloud credentials outside the source code.
 

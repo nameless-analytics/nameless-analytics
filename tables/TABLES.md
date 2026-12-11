@@ -2,9 +2,10 @@
 
 Nameless Analytics Reporting Tables store processed events in BigQuery and expose table functions for user, session, page, ecommerce, consent, campaign and attribution reporting.
 
-For an overview of how Nameless Analytics works, [start with the main README](../README.md#overview).
+For an overview of how Nameless Analytics works, see the [main README](../README.md#overview).
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 ## Table of Contents
 
@@ -22,11 +23,11 @@ For an overview of how Nameless Analytics works, [start with the main README](..
   - [Pages](#pages)
   - [Transactions](#transactions)
   - [Products](#products)
-  - [Ecommerce Funnel](#ecommerce-funnel)
+  - [Ecommerce funnel](#ecommerce-funnel)
   - [Consents](#consents)
-  - [Attribution Single Touch](#attribution-single-touch)
-  - [Attribution Multi Touch](#attribution-multi-touch)
-  - [Attribution Comparison](#attribution-comparison)
+  - [Attribution single touch](#attribution-single-touch)
+  - [Attribution multi touch](#attribution-multi-touch)
+  - [Attribution comparison](#attribution-comparison)
 - [Reporting fields](#reporting-fields)
 - [Data governance & maintenance](#data-governance--maintenance)
   - [Cookies are not deleted](#cookies-are-not-deleted)
@@ -42,9 +43,9 @@ Run the SQL scripts in BigQuery in the order described below.
 
 Before running a script, update the variables declared at the top:
 
-- set `project_name` in every SQL file;
-- keep or change the default `dataset_name` (`nameless_analytics`) consistently across all files;
-- set `dataset_location` in [`tables.sql`](tables/tables.sql).
+- Set `project_name` in every SQL file.
+- Keep or change the default `dataset_name` (`nameless_analytics`) consistently across all files.
+- Set `dataset_location` in [`tables.sql`](tables/tables.sql).
 
 The raw tables, custom functions and table functions must use the same project and dataset.
 
@@ -56,7 +57,7 @@ Run [`tables.sql`](tables/tables.sql) to create the dataset, `events_raw` and `c
 
 Create the user-defined functions before the reporting table functions:
 
-- [`get_channel_grouping`](user-defined-functions/get_channel_grouping.sql) installs `get_channel_grouping` and `get_channel_paid`, the standard [channel grouping logic](../README.md#channel-grouping-logic) the Server-side Client Tag applies — where the traffic came from, and whether it was paid — for rows that never went through it, such as advertising platform data you join yourself. Keep it in sync with the tag and leave customizations to `get_custom_channel_grouping`.
+- [`get_channel_grouping`](user-defined-functions/get_channel_grouping.sql) installs `get_channel_grouping` and `get_channel_paid`, the standard [channel grouping logic](../README.md#channel-grouping-logic) the Server-side Client Tag applies (where the traffic came from, and whether it was paid) for rows that never went through it, such as advertising platform data you join yourself. Keep it in sync with the tag and leave customizations to `get_custom_channel_grouping`.
 - [`get_custom_channel_grouping`](user-defined-functions/get_custom_channel_grouping.sql) is your own channel grouping, beside the standard one, on the same source, medium, campaign and click ID. It returns `NULL` until you write your rules into it; changes also affect historical reports.
 - [`get_campaign_part`](user-defined-functions/get_campaign_part.sql) extracts the seven dimensions from the pipe-delimited [campaign taxonomy](../README.md#campaign-taxonomy).
 
@@ -155,7 +156,7 @@ select * from `project.nameless_analytics.pages`(start_date, end_date)
 
 ### Transactions
 
-Returns purchase and refund events with transaction identifiers and monetary values. Missing and duplicate transaction ID fields are diagnostic: events are not automatically deduplicated.
+Returns purchase and refund events with transaction identifiers and monetary values. Each event is returned as received: the `missing_transaction_id`, `duplicate_purchase` and `duplicate_refund` columns flag the transactions to check.
 
 ```sql
 select * from `project.nameless_analytics.ec_transactions`(start_date, end_date)
@@ -175,7 +176,7 @@ select * from `project.nameless_analytics.ec_products`(start_date, end_date)
 
 ### Ecommerce funnel
 
-Builds a cumulative, presence-based funnel within each session. A step is reached when its event type and all preceding funnel event types are present; chronological order is not evaluated.
+Builds a cumulative, presence-based funnel within each session. A step is reached when its event and all preceding funnel events are present in the session, in any order.
 
 ```sql
 select * from `project.nameless_analytics.ec_funnel`(start_date, end_date)
@@ -195,7 +196,7 @@ select * from `project.nameless_analytics.consents`(start_date, end_date)
 
 ### Attribution single touch
 
-Calculates user first click, conversion-session last click and last non-direct click within the configured lookback window. The date range follows `session_date`, matching `sessions`; `lookback_days` only expands the search for earlier sessions. The last non-direct model falls back to the direct conversion session when no non-direct touchpoint exists.
+Calculates three models for each conversion: first click, the user's first acquisition; last click, the conversion session; last non-direct click, the most recent non-direct session within `lookback_days`, falling back to the conversion session when there is none. The date range follows `session_date`, matching `sessions`.
 
 ```sql
 select * from `project.nameless_analytics.attribution_single_touch`(start_date, end_date, conversion_event, lookback_days)
@@ -243,11 +244,11 @@ The provided [`Users deletion tool`](users-deletion-tool.py) is a reference util
 
 Before running it:
 
-1. configure `client_id`, project, dataset and service-account path;
-2. install the `google-cloud-firestore` and `google-cloud-bigquery` Python packages;
-3. verify that the credentials can execute BigQuery DML (BigQuery Job User and Data Editor) and read and delete Firestore documents (Cloud Datastore User).
+1. Configure `client_id`, project, dataset and service-account path.
+2. Install the `google-cloud-firestore` and `google-cloud-bigquery` Python packages.
+3. Verify that the credentials can execute BigQuery DML (BigQuery Job User and Data Editor) and read and delete Firestore documents (Cloud Datastore User).
 
-The script deletes every row of the `client_id` from `events_raw`, and from an `events` table when the dataset has one (a copy of the events you materialized yourself; the `events` table function holds no data), then deletes the Firestore document. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock; BigQuery scans only the `client_id` column to find them and rewrites only the partitions that held them.
+The script deletes every row of the `client_id` from `events_raw`, and from an `events` table if you materialized one, then deletes the Firestore document. It filters on `client_id` alone, so no row is left behind under another `user_date` or a wrong device clock.
 
 BigQuery first, Firestore last: if a step fails, the run can be repeated. Rows streamed in the last minutes are still in BigQuery's streaming buffer, where DML cannot change them; the script then stops before deleting anything else and asks to run it again in about 90 minutes.
 
@@ -274,7 +275,7 @@ In the `users` collection, delete the document whose ID matches `client_id`. Thi
 
 ### Event volume check
 
-This query checks daily collection volume for the current day and the previous six days. A drop can indicate a tracking or ingestion problem, but this is not a complete pipeline health check.
+This query checks daily collection volume for the current day and the previous six days. A drop can indicate a tracking or ingestion problem.
 
 ```sql
 select

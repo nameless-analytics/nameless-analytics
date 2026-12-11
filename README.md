@@ -5,7 +5,8 @@
 A first-party digital analytics platform built with [Google Tag Manager](https://marketingplatform.google.com/about/tag-manager/), [Google Firestore](https://cloud.google.com/firestore) and [Google BigQuery](https://cloud.google.com/bigquery).
 
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 
 
@@ -46,11 +47,11 @@ Nameless Analytics is a first-party analytics pipeline built with Google Tag Man
 
 Its main characteristics are:
 
-- ownership of the raw data, retention and reporting model;
-- server-side validation and enrichment before storage;
-- unsampled event-level data in BigQuery;
-- optional real-time forwarding to external systems;
-- no persistence of the visitor's raw IP address in the analytics tables.
+- Ownership of the raw data, retention and reporting model.
+- Server-side validation and enrichment before storage.
+- Unsampled event-level data in BigQuery.
+- Optional real-time forwarding to external systems.
+- No persistence of the visitor's raw IP address in the analytics tables.
 
 
 
@@ -88,7 +89,7 @@ Follow the [Setup Guides](setup-guides/SETUP-GUIDES.md) for the complete procedu
 ## Client-side collection
 The Client-side Tracker Tag builds the browser event, applies consent and page context, and sends requests sequentially to the configured server endpoint.
 
-Requests are sent with `keepalive`, so they survive the page being closed. Browsers refuse `keepalive` requests above 64 KiB, a quota shared with the other beacons in flight on the page. An event larger than 64 KiB is sent without `keepalive`, so it still reaches the server but is lost if the page closes before the request completes; a smaller one that finds the quota already taken by other beacons is refused by the browser. A standard event weighs about 2.5 KiB; what makes it grow is ecommerce items and the dataLayer state, which in a single-page application holds every push since the page was loaded.
+Requests are sent one at a time, in order, with `keepalive`, so a request already in flight completes even if the page is closed. Keep each event under the browser's 64 KiB `keepalive` limit: see [Request never sent](setup-guides/TROUBLESHOOTING-GUIDE.md#request-never-sent). The tracker can also load its JavaScript libraries from your own domain: see [First-party library hosting](setup-guides/SETUP-GUIDES.md#how-to-set-up-first-party-library-hosting).
 
 
 ### Request payload data
@@ -361,7 +362,7 @@ The request data is sent via a POST request in JSON format. It is structured int
 ### Client-side ID management
 The tracker automatically generates and manages unique identifiers for pages and events: a random 15 character identifier for every page, and one for every event.
 
-The values sent in the payload are **partial**. The tracker cannot read `client_id` and `session_id`, which live in the `HttpOnly` cookies `na_u` and `na_s`, so it sends only the segments it owns. The Server-side Client Tag prefixes both with `{client_id}_{session_id}-` before storing the event, so the value written to BigQuery — and returned to the browser in the response — is always the full one. See [Server-side ID management](#server-side-id-management).
+The values sent in the payload are **partial**. The tracker cannot read `client_id` and `session_id`, which live in the `HttpOnly` cookies `na_u` and `na_s`, so it sends only the segments it owns. The Server-side Client Tag prefixes both with the full session ID and a dash (`{session_id}-`) before storing the event. The session ID already starts with the client ID, so the stored `page_id` reads `{client_id}_{random}-{page_id}`, so the value written to BigQuery, and returned to the browser in the response, is always the full one. See [Server-side ID management](#server-side-id-management).
 
 <details><summary>See page ID and event ID values</summary>
 
@@ -388,8 +389,6 @@ The first `page_view` of the physical load is always the real one and is the onl
 
 See [How to track page views](setup-guides/SETUP-GUIDES.md#how-to-track-page-views) for History Change and custom `dataLayer` implementations. Page fields can be mapped through the [Configuration Variable](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#override-default-page-parameters).
 
-The tracker sends events through a FIFO queue and can load its JavaScript dependencies from your own domain. See [First-party library hosting](setup-guides/SETUP-GUIDES.md#how-to-set-up-first-party-library-hosting).
-
 
 ### Cross-domain architecture
 
@@ -408,9 +407,9 @@ When `analytics_storage` is denied, the identity handshake is skipped. If availa
 Link decoration depends on how navigation is triggered, consent state and a successful identity handshake. Navigation still continues when decoration cannot be applied. See [Cross-domain troubleshooting](setup-guides/TROUBLESHOOTING-GUIDE.md#cross-domain-decoration) when a link is not decorated or the transferred identity is rejected.
 
 ### Parameter hierarchy
-Since parameters can be set at multiple levels (Client side variable + Client-side tag, Server-side tag), Nameless Analytics follows a strict hierarchy of importance. A parameter set at a higher level will always override one with the same name at a lower level.
+Custom parameters can be set in the Configuration Variable, the Client-side Tracker Tag and the Server-side Client Tag. When the same name is set at more than one level, the higher level wins. Each component applies its removals after its additions, so a parameter both added and removed in the same component is removed.
 
-System-critical parameters like `client_id`, `session_id`, `page_id` and `event_id` and the standard parameters are protected and cannot be overwritten in any way.
+Identifiers (`client_id`, `session_id`, `page_id`, `event_id`) and the standard parameters listed as reserved in each template cannot be set or removed.
 
 User, session, and event parameters follow this hierarchy of overriding:
 
@@ -450,7 +449,7 @@ Geolocation can be read from supported infrastructure headers, but the visitor's
 
 ### Security & validation
 
-The tag can restrict browser requests by authorized origin, reject listed IP addresses and filter selected User-Agent signatures. Authorized-origin filtering should be enabled in production, but `Origin` can be reproduced by non-browser callers and is not authentication.
+The tag can restrict browser requests by authorized origin, reject listed IP addresses and filter selected User-Agent signatures. Enable authorized-origin filtering in production.
 
 Malformed JSON, unsupported fields, invalid identifiers and cookies are rejected before storage. Invalid cookie formats return `400`. A malformed cross-domain ID is ignored rather than rejecting the event, so the destination falls back to its local identity context.
 
@@ -459,7 +458,7 @@ Streaming Protocol requests have separate API-key and User-Agent requirements. S
 ### Server-side ID management
 The Nameless Analytics Server-side Client Tag automatically generates and manages unique identifiers for users and sessions.
 
-It also completes the identifiers generated upstream: the `page_id` and `event_id` carried by the payload are partial values, and the tag prefixes both with `{client_id}_{session_id}-` resolved from the `na_u` and `na_s` cookies. This applies identically to website requests and to [Streaming Protocol](#streaming-protocol) requests, so the same event always ends up with the same identifier shape in BigQuery.
+It also completes the identifiers generated upstream: the `page_id` and `event_id` carried by the payload are partial values, and the tag prefixes both with `{session_id}-`, taking the session ID from the `na_s` cookie. This applies identically to website requests and to [Streaming Protocol](#streaming-protocol) requests, so the same event always ends up with the same identifier shape in BigQuery.
 
 <details><summary>See client ID and session ID values</summary>
 
@@ -495,7 +494,7 @@ See [Enable Bot protection](https://github.com/nameless-analytics/server-side-cl
 ### Channel grouping logic
 The server gives every event two values: `channel_grouping`, where the traffic came from, and `channel_paid`, whether it was paid. It reads them off `source`, `medium` and `campaign_click_id_type` (the URL parameter that carried the click ID). User and session values are captured when their scopes are created; event-level values reflect the individual event.
 
-GA4's default channel group was where this started, not a spec: it crosses the two questions into some twenty channels, and gets paid traffic wrong without its Google Ads link. Two short lists instead, each read top to bottom, the first match winning.
+The rules start from GA4's default channel group but keep the channel and the paid status separate, instead of combining them into about twenty channels. Each list below is read top to bottom and the first matching rule wins.
 
 <details><summary>See channel grouping rules</summary>
 
@@ -533,11 +532,11 @@ GA4's default channel group was where this started, not a spec: it crosses the t
 | No medium, an ad click ID² | `true` |
 | No medium, any other click ID or none | `false` |
 
-¹ A source is first looked up, without `www.` and then by its registrable domain, in the list of sources Google publishes for GA4 (Search, Social, Shopping and Video). A source the list does not have is matched by name: the name has to start the source or one of its dot-, dash- or underscore-separated parts, so `google` catches `www.google.it` and `googleads` but not `bingo.com`; `alice`, `aol`, `ask`, `bing`, `brave`, `fb` and `ig` have to be a whole part, and `t.co` and `x.com` the whole domain or the end of it (`mobile.x.com`).
+¹ A source is first looked up in the list of sources Google publishes for GA4 (Search, Social, Shopping and Video), without `www.` and then by its registrable domain. A source not in that list is matched against the names in the table below, at the start of the source or of one of its dot-, dash- or underscore-separated parts: `google` matches `www.google.it` and `googleads` but not `bingo.com`.
 
 ² An ad click ID is one only an ad's click carries: `gclid`, `msclkid`, `wbraid`, `gbraid` or `dclid`. The others decide nothing: `fbclid` comes with organic posts and shared links too, and no platform tells what `ttclid`, `twclid`, `epik`, `li_fat_id` or `scclid` was. Tag those ads with UTM parameters.
 
-Matching ignores case. The medium comes first: `linkedin` with medium `email` is `email`. A click ID is read session by session, as UTM parameters are: a link with a click ID shared with fifty people gives fifty sessions of that campaign.
+Matching ignores case. The medium comes first: `linkedin` with medium `email` is `email`. Like UTM parameters, a click ID is attributed to every session that lands with it, including sessions from a shared link.
 
 | Source category | Names matched outside the GA4 list |
 | :--- | :--- |
@@ -556,7 +555,7 @@ The [`get_custom_channel_grouping`](tables/user-defined-functions/get_custom_cha
 
 
 ### Server-side cookies
-The identity cookies are issued as `HttpOnly`, `Secure` and `SameSite=Strict` on the Effective TLD+1 derived from the request origin. `na_u` lasts 400 days; `na_s` uses the configured session duration and is refreshed by valid events.
+The identity cookies are issued as `HttpOnly`, `Secure` and `SameSite=Strict` on the registrable domain (eTLD+1) derived from the request origin. `na_u` lasts 400 days; `na_s` uses the configured session duration and is refreshed by valid events.
 
 <details><summary>See user and session cookie values</summary>
 
@@ -579,7 +578,7 @@ See the [Streaming Protocol reference](streaming-protocol/STREAMING-PROTOCOL.md)
 ## Storage
 Firestore holds the current operational state; BigQuery holds the event history.
 
-Firestore is written first, because the BigQuery row carries the user and session data it returns. If the BigQuery insert then fails, the event is missing from `events_raw` while Firestore has already counted it: a missing landing page view, or a gap in `session_number`. The two cannot be written atomically, and a retry could write the event twice, so this is accepted as a limit. A row that does not match the table's schema is refused: add a new field to the table before the tags send it.
+Firestore is written before BigQuery, so every BigQuery row carries the user and session state that Firestore returns for that event. Each event is inserted once, without automatic retries, so a failed request never adds a duplicate row. A row that does not match the table schema is refused, so add new fields to the table before the tags send them.
 
 
 ### Firestore as last updated snapshot
@@ -621,7 +620,7 @@ User deletion must remove the identifier from both Firestore and BigQuery. The p
 
 ## Reporting
 
-Scopes, BigQuery table functions, transform `events_raw` into reporting-ready datasets:
+BigQuery table functions turn `events_raw` into reporting-ready data at query time, one per scope:
 
 | Area | Resources |
 |:---|:---|
@@ -662,7 +661,7 @@ Extraction is positional: missing parts return `NULL`, while values in the wrong
 
 ## Google Cloud costs
 
-The main cost drivers are the tagging-server runtime, one Firestore read/write cycle per event, BigQuery ingestion and storage, and the queries run for reporting. Actual cost depends on region, traffic, retention, query design and hosting provider, so fixed estimates quickly become outdated.
+The main cost drivers are the tagging-server runtime, one Firestore read/write cycle per event, BigQuery ingestion and storage, and the queries run for reporting. Actual cost depends on region, traffic, retention, query design and hosting provider.
 
 Review current [Cloud Run](https://cloud.google.com/run/pricing), [App Engine](https://cloud.google.com/appengine/pricing), [Firestore](https://cloud.google.com/firestore/pricing) and [BigQuery](https://cloud.google.com/bigquery/pricing) pricing for your deployment. Configure budgets, alerts and BigQuery query limits before production use.
 

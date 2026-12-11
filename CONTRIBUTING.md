@@ -1,6 +1,7 @@
 # Nameless Analytics | Contributing
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 ## Contributions
 
